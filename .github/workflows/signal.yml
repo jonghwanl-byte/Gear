@@ -1,32 +1,45 @@
-name: TAA Satellite Signal
+# Gear 신호 실행. 저장소의 .github/workflows/signal.yml 자리에 둔다.
+# cron-job.org가 이 파일 이름으로 부른다: .../actions/workflows/signal.yml/dispatches → 이름을 바꾸면 그 주소도 함께 바꿀 것
+name: Gear Signal
 
-# cron-job.org 가 매일 06:30(KST) 에 workflow_dispatch 를 호출한다.
-# (GitHub 자체 schedule 은 지연이 잦아 사용하지 않는다. 필요하면 아래 주석을 해제)
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "30 21 * * 0-4"   # 21:30 UTC = 06:30 KST (월~금)
+    inputs:
+      dry_run:
+        description: "텔레그램 발송 없이 로그로만 확인 (테스트용)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: taa-signal
+  group: gear-signal
   cancel-in-progress: false
 
 jobs:
   signal:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: 코드 내려받기
+        uses: actions/checkout@v4
+
+      - name: Python 설정
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements.txt
-      - name: 신호 계산 및 텔레그램 전송
+
+      - name: 라이브러리 설치
+        run: pip install -r requirements.txt
+
+      - name: 신호 계산 및 텔레그램 발송
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PORTFOLIO_VALUE: ${{ secrets.PORTFOLIO_VALUE }}
           ALWAYS_SEND: ${{ vars.ALWAYS_SEND }}
           PRICE_SOURCE: ${{ vars.PRICE_SOURCE }}
-        run: python taa_signal.py
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python gear_signal.py
