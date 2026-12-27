@@ -44,7 +44,7 @@ import requests
 # ===== 1. 설정 구역 (조건을 바꿀 때는 여기만 고친다) =========================
 STRATEGY_NAME = "Gear"
 RULE_VERSION = "2026-12-27-2"               # 조건을 바꾸면 그 날짜로 고친다. 같은 날 또 바꾸면 -2를 붙인다 (메시지 맨 아래에 나온다)
-NOTICE = ("새 규칙: 주식형 밴드 ±3%, 손절은 고점 대비 15%에서 절반·25%에서 나머지(보통 때는 더 좁은 손절폭에서 한 번에 모두). "
+NOTICE = ("새 규칙: 주식형 밴드 ±3%, 손절은 고점 대비 15%에서 절반·최대 25%에서 나머지(보통 때는 더 좁은 손절폭에서 한 번에 모두). "
           "첫날은 ▲▼가 없어도 종목마다 목표 비중에 맞춰 주세요.")
 NOTICE_UNTIL = date(2027, 1, 15)            # 이날까지 메시지 맨 위에 안내를 붙인다
 
@@ -319,10 +319,15 @@ def build_report():
             elif gear > 0:
                 if stage == 1:
                     lit = sum(a["st"] == 1 for a in D)
-                    top.append(f"🟠 1차 손절 상태 — 이평선이 모두 꺼질 때까지 절반만 보유 (켜진 {lit}단 → {gear}단)")
+                    if lit == 1:
+                        top.append("🟠 1차 손절 상태 — 1단은 그대로 보유. 이평선이 모두 꺼질 때까지는 더 켜져도 절반만 삽니다")
+                    else:
+                        top.append(f"🟠 1차 손절 상태 — 이평선이 모두 꺼질 때까지 절반만 보유 (켜진 {lit}단 → {gear}단)")
                 line = last_stop if stage == 1 else first       # 다음에 걸릴 손절선
                 if stage == 1:
                     label = f"2차 손절선 -{last_stop:.1%}(나머지 매도)"
+                elif first < last_stop and gear == 1:           # 1단은 절반으로 나눌 수 없어 1차에서는 팔지 않는다
+                    label = f"손절선 1차 -{first:.1%}(1단은 그대로) · 2차 -{last_stop:.1%}(모두 매도)"
                 elif first < last_stop:
                     label = f"손절선 1차 -{first:.1%}(절반) · 2차 -{last_stop:.1%}(나머지)"
                 else:
